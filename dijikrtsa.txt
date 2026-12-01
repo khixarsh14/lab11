@@ -1,0 +1,113 @@
+﻿#include <iostream>
+#include <string>
+using namespace std;
+
+
+const int MAX_V = 50;
+const int INF = 999999;
+
+
+// Pick unvisited vertex with minimum dist[]
+int getMinVertex(int dist[], bool done[], int V) {
+    int minVal = INF;
+    int minIdx = -1;
+    for (int v = 0; v < V; v++) {
+        if (!done[v] && dist[v] < minVal) {
+            minVal = dist[v];
+            minIdx = v;
+        }
+    }
+    return minIdx;
+}
+
+
+// Universal Dijkstra: computes shortest dist[] and parent[] from 'src'
+// Note: graph[u][v] == 0 means NO edge between u and v
+void dijkstra(int graph[MAX_V][MAX_V], int V, int src, int dist[], int parent[]) {
+    bool done[MAX_V];
+
+
+    for (int i = 0; i < V; i++) {
+        dist[i] = INF;
+        done[i] = false;
+        parent[i] = -1;
+    }
+    dist[src] = 0;
+
+
+    for (int count = 0; count < V - 1; count++) {
+        int u = getMinVertex(dist, done, V);
+
+
+        // CRITICAL GUARD: if u == -1, remaining vertices are unreachable!
+        if (u == -1) break;
+
+
+        done[u] = true;
+
+
+        // Relax all outgoing edges from u
+        for (int v = 0; v < V; v++) {
+            if (!done[v] && graph[u][v] > 0 && dist[u] + graph[u][v] < dist[v]) {
+                dist[v] = dist[u] + graph[u][v];
+                parent[v] = u;
+            }
+        }
+    }
+}
+
+
+// Reconstruct and print shortest route from src to dest
+void printDijkstraPath(int src, int dest, int dist[], int parent[], string names[]) {
+    if (dist[dest] == INF) {
+        cout << "No route from " << names[src] << " to " << names[dest] << "\n";
+        return;
+    }
+
+
+    int path[MAX_V], len = 0;
+    for (int curr = dest; curr != -1; curr = parent[curr]) {
+        path[len++] = curr;
+    }
+
+
+    cout << "Shortest Distance = " << dist[dest] << " | Route: ";
+    for (int i = len - 1; i >= 0; i--) {
+        cout << names[path[i]] << (i > 0 ? " -> " : "\n");
+    }
+}
+
+
+int main() {
+    int V = 6;
+    string names[MAX_V] = {"Area0", "Area1", "Area2", "Area3", "Area4", "Area5"};
+    int graph[MAX_V][MAX_V] = {0};
+
+
+    auto addUndirectedEdge = [&](int u, int v, int w) {
+        graph[u][v] = w;
+        graph[v][u] = w;
+    };
+
+
+    addUndirectedEdge(0, 1, 4);
+    addUndirectedEdge(0, 2, 2);
+    addUndirectedEdge(1, 2, 1);
+    addUndirectedEdge(1, 3, 5);
+    addUndirectedEdge(2, 3, 8);
+    addUndirectedEdge(2, 4, 10);
+    addUndirectedEdge(3, 4, 2);
+    addUndirectedEdge(3, 5, 6);
+    addUndirectedEdge(4, 5, 3);
+
+
+    int dist[MAX_V], parent[MAX_V];
+    dijkstra(graph, V, 0, dist, parent);
+    printDijkstraPath(0, 5, dist, parent, names);
+
+
+    return 0;
+}
+
+
+

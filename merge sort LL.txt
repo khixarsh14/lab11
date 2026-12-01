@@ -1,0 +1,185 @@
+﻿#include <iostream>
+#include <string>
+using namespace std;
+
+
+const int TABLE_SIZE = 5;
+
+
+struct Node {
+    string code;
+    int severity;
+    int reportCount;
+    Node* next;
+
+
+    Node(string c, int s, int cnt = 1)
+        : code(c), severity(s), reportCount(cnt), next(nullptr) {}
+};
+
+
+class DispatchHashTable {
+    Node* buckets[TABLE_SIZE];
+
+
+    int hashFunc(const string& code) {
+        int asciiSum = 0;
+        for (int i = 0; i < (int)code.length(); i++) {
+            asciiSum += (int)code[i];
+        }
+        return asciiSum % TABLE_SIZE;
+    }
+
+
+public:
+    DispatchHashTable() {
+        for (int i = 0; i < TABLE_SIZE; i++) {
+            buckets[i] = nullptr;
+        }
+    }
+
+
+    // 1. Insert or update incident in Separate Chaining hash table
+    void logIncident(const string& code, int severity) {
+        int idx = hashFunc(code);
+        Node* curr = buckets[idx];
+
+
+        while (curr != nullptr) {
+            if (curr->code == code) {
+                curr->reportCount++;
+                if (severity > curr->severity) {
+                    curr->severity = severity;
+                }
+                return;
+            }
+            curr = curr->next;
+        }
+
+
+        // Prepend new node to bucket's linked list
+        Node* newNode = new Node(code, severity, 1);
+        newNode->next = buckets[idx];
+        buckets[idx] = newNode;
+    }
+
+
+    void printBuckets() {
+        cout << "=== Hash Table Buckets ===\n";
+        for (int i = 0; i < TABLE_SIZE; i++) {
+            cout << "Bucket[" << i << "]: ";
+            Node* curr = buckets[i];
+            if (!curr) cout << "EMPTY";
+            while (curr != nullptr) {
+                cout << "[" << curr->code << " | Sev:" << curr->severity
+                     << " | Cnt:" << curr->reportCount << "]";
+                if (curr->next) cout << " -> ";
+                curr = curr->next;
+            }
+            cout << "\n";
+        }
+        cout << "\n";
+    }
+
+
+    // 2. Collect clones from all buckets into a single unsorted linked list
+    Node* extractMasterList() {
+        Node* head = nullptr;
+        Node* tail = nullptr;
+
+
+        for (int i = 0; i < TABLE_SIZE; i++) {
+            Node* curr = buckets[i];
+            while (curr != nullptr) {
+                Node* clone = new Node(curr->code, curr->severity, curr->reportCount);
+                if (!head) {
+                    head = tail = clone;
+                } else {
+                    tail->next = clone;
+                    tail = clone;
+                }
+                curr = curr->next;
+            }
+        }
+        return head;
+    }
+};
+
+
+// =========================================================================
+// 3. Direct Linked-List Merge Sort (Pure Pointer Rewiring, Zero Arrays)
+// =========================================================================
+
+
+// Slow/fast pointer split: fast starts at head->next to avoid infinite loop on 2 nodes
+Node* getMiddle(Node* head) {
+    if (!head) return nullptr;
+    Node* slow = head;
+    Node* fast = head->next;
+
+
+    while (fast != nullptr && fast->next != nullptr) {
+        slow = slow->next;
+        fast = fast->next->next;
+    }
+    return slow;
+}
+
+
+// Multi-key comparator: returns true if 'a' should come BEFORE 'b'
+bool comesBefore(Node* a, Node* b, int& comparisons) {
+    comparisons++;
+    if (a->severity != b->severity) {
+        return a->severity > b->severity;          // Key 1: Higher severity first
+    }
+    if (a->reportCount != b->reportCount) {
+        return a->reportCount > b->reportCount;    // Key 2: Higher reportCount first
+    }
+    return a->code <= b->code;                     // Key 3: Alphabetical (<= preserves stability)
+}
+
+
+// Merge two sorted linked lists by rewiring next pointers
+Node* sortedMerge(Node* left, Node* right, int& comparisons) {
+    if (!left) return right;
+    if (!right) return left;
+
+
+    Node* result = nullptr;
+    if (comesBefore(left, right, comparisons)) {
+        result = left;
+        result->next = sortedMerge(left->next, right, comparisons);
+    } else {
+        result = right;
+        result->next = sortedMerge(left, right->next, comparisons);
+    }
+    return result;
+}
+
+
+Node* mergeSortLL(Node* head, int& comparisons) {
+    if (!head || !head->next) {
+        return head;
+    }
+
+
+    Node* mid = getMiddle(head);
+    Node* rightHead = mid->next;
+    mid->next = nullptr; // Sever the list into two independent halves
+
+
+    cout << "CUT -> Left head: " << head->code
+         << " | Right head: " << rightHead->code << "\n";
+
+
+    Node* sortedLeft = mergeSortLL(head, comparisons);
+    Node* sortedRight = mergeSortLL(rightHead, comparisons);
+
+
+    Node* merged = sortedMerge(sortedLeft, sortedRight, comparisons);
+    cout << "JOIN -> Merged head: " << merged->code << "\n";
+
+
+    return merged;
+}
+

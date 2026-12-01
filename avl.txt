@@ -1,0 +1,433 @@
+﻿INSERTING IN GENERAL BINARY TREE (with parents , child sibling like things in question)
+
+
+
+
+struct Node {
+    int id;
+    Node* left;
+    Node* right;
+    Node(int i) : id(i), left(nullptr), right(nullptr) {}
+};
+
+
+// Standard recursive search in a general binary tree
+Node* findNode(Node* root, int targetId) {
+    if (root == nullptr) return nullptr;
+    if (root->id == targetId) return root;
+
+
+    Node* foundInLeft = findNode(root->left, targetId);
+    if (foundInLeft != nullptr) return foundInLeft;
+
+
+    return findNode(root->right, targetId);
+}
+
+
+// Simple edge insertion without any lookup array
+Node* insertEdge(Node* root, int parentId, int childId, char side) {
+    // If tree is empty, the first parent is the root
+    if (root == nullptr) {
+        root = new Node(parentId);
+    }
+
+
+    Node* parentNode = findNode(root, parentId);
+    if (parentNode != nullptr) {
+        if (side == 'L') parentNode->left = new Node(childId);
+        else parentNode->right = new Node(childId);
+    }
+    return root;
+}
+
+
+
+
+
+
+// Paste this struct & BFS function whenever you need level-by-level traversal
+void levelOrderBFS(Node* root) {
+    if (root == nullptr) return;
+
+
+    Node* q[500];          // Manual queue of Node pointers
+    int front = 0;         // Pop index
+    int rear = 0;          // Push index
+
+
+    q[rear++] = root;      // Enqueue root
+    int level = 0;         // Tracks current depth/level (0-indexed)
+
+
+    while (front < rear) {
+        // SNAPSHOT: How many nodes belong ONLY to the current level
+        int levelSize = rear - front;
+
+
+        cout << "Level " << level << ": ";
+
+
+        // Process ONLY the nodes of this level
+        for (int i = 0; i < levelSize; i++) {
+            Node* curr = q[front++];   // Dequeue
+
+
+            // --- DO YOUR PER-NODE WORK HERE ---
+            cout << curr->val << " ";
+            // ----------------------------------
+
+
+            // Push children for the NEXT level
+            if (curr->left != nullptr)  q[rear++] = curr->left;
+            if (curr->right != nullptr) q[rear++] = curr->right;
+        }
+
+
+        cout << "\n";
+        level++; // Finished one full horizontal layer
+    }
+    // After the loop finishes:
+    // Total levels = level
+    // Edge-based height = level - 1
+}
+
+
+
+
+
+
+INSERTING IN AVL WHILE CAREFULLY DETERMINING LL RR OR LR RL EDGE CASES
+
+
+#include <iostream>
+using namespace std;
+
+
+struct Node {
+    int key;
+    Node* left;
+    Node* right;
+    int height;
+    Node(int k) : key(k), left(nullptr), right(nullptr), height(1) {}
+};
+
+
+int height(Node* n) { return n ? n->height : 0; }
+int maxVal(int a, int b) { return (a > b) ? a : b; }
+int getBalance(Node* n) { return n ? height(n->left) - height(n->right) : 0; }
+
+
+Node* rightRotate(Node* y) {
+    Node* x = y->left;
+    Node* T2 = x->right;
+    x->right = y;
+    y->left = T2;
+    y->height = 1 + maxVal(height(y->left), height(y->right));
+    x->height = 1 + maxVal(height(x->left), height(x->right));
+    return x;
+}
+
+
+Node* leftRotate(Node* x) {
+    Node* y = x->right;
+    Node* T2 = y->left;
+    y->left = x;
+    x->right = T2;
+    x->height = 1 + maxVal(height(x->left), height(x->right));
+    y->height = 1 + maxVal(height(y->left), height(y->right));
+    return y;
+}
+
+
+
+
+
+MORE SIMPLER CODE:
+
+
+
+
+Node* rebalance(Node* node) {
+    node->height = 1 + maxVal(height(node->left), height(node->right));
+    int bf = getBalance(node);
+    if (bf > 1) {
+        if (getBalance(node->left) >= 0) return rightRotate(node);
+        node->left = leftRotate(node->left);
+        return rightRotate(node);
+    }
+    if (bf < -1) {
+        if (getBalance(node->right) <= 0) return leftRotate(node);
+        node->right = rightRotate(node->right);
+        return leftRotate(node);
+    }
+    return node;
+}
+Node* insertAVL(Node* node, int key) {
+    if (!node) return new Node(key);
+    if (key < node->key) node->left = insertAVL(node->left, key);
+    else if (key > node->key) node->right = insertAVL(node->right, key);
+    else return node;
+    return rebalance(node);
+}
+
+
+Node* deleteNode(Node* root, int key) {
+    if (!root) return root;
+
+
+    if (key < root->key) {
+        root->left = deleteNode(root->left, key);
+    } else if (key > root->key) {
+        root->right = deleteNode(root->right, key);
+    } else {
+        if (!root->left || !root->right) {
+            Node* temp = root->left ? root->left : root->right;
+            if (!temp) {
+                delete root;
+                return nullptr;
+            } else {
+                *root = *temp;
+                delete temp;
+            }
+        } else {
+            Node* temp = minValueNode(root->right);
+            root->key = temp->key;
+            root->right = deleteNode(root->right, temp->key);
+        }
+    }
+
+
+    return rebalance(root);
+}
+
+
+// Breadth-first traversal printing each node's key and balance factor
+void printLevelOrder(Node* root) {
+    if (!root) return;
+    Queue q;
+    q.enqueue(root);
+
+
+    while (!q.isEmpty()) {
+        Node* curr = q.dequeue();
+        cout << curr->key << "(BF=" << getBalance(curr) << ") ";
+        if (curr->left) q.enqueue(curr->left);
+        if (curr->right) q.enqueue(curr->right);
+    }
+    cout << "\n";
+}
+
+HASHTABLE(MERGE SORT INCLUDED)
+
+
+
+
+#include <iostream>
+#include <string>
+using namespace std;
+
+
+const int TABLE_SIZE = 7;
+
+
+struct HashNode {
+    string hashtag;
+    int keyInt;
+    int count;
+    HashNode* next;
+
+
+    HashNode(string tag, int k) : hashtag(tag), keyInt(k), count(1), next(nullptr) {}
+};
+
+
+class HotTopicTracker {
+    HashNode* table[TABLE_SIZE];
+
+
+    
+    int hashFunc(int keyInt) {
+        return keyInt % TABLE_SIZE;
+    }
+
+
+public:
+    HotTopicTracker() {
+        for (int i = 0; i < TABLE_SIZE; i++) {
+            table[i] = nullptr;
+        }
+    }
+
+
+    // Insert a new tag or increment count if already present
+    void insertTag(const string& tag) {
+        int k = tagToInt(tag);
+        int idx = hashFunc(k);
+
+
+        HashNode* curr = table[idx];
+        while (curr != nullptr) {
+            if (curr->hashtag == tag) {
+                curr->count++;
+                checkLongestChain();
+                return;
+            }
+            curr = curr->next;
+        }
+
+
+        // Insert new node at the head of the bucket's linked list
+        HashNode* newNode = new HashNode(tag, k);
+        newNode->next = table[idx];
+        table[idx] = newNode;
+
+
+        checkLongestChain();
+    }
+
+
+    // Search for a tag's usage count (-1 if not found)
+    int searchTag(const string& tag) {
+        int k = tagToInt(tag);
+        int idx = hashFunc(k);
+
+
+        HashNode* curr = table[idx];
+        while (curr != nullptr) {
+            if (curr->hashtag == tag) {
+                return curr->count;
+            }
+            curr = curr->next;
+        }
+        return -1;
+    }
+
+
+    // Remove a banned tag from its bucket
+    bool removeTag(const string& tag) {
+        int k = tagToInt(tag);
+        int idx = hashFunc(k);
+
+
+        HashNode* curr = table[idx];
+        HashNode* prev = nullptr;
+
+
+        while (curr != nullptr) {
+            if (curr->hashtag == tag) {
+                if (prev == nullptr) table[idx] = curr->next;
+                else prev->next = curr->next;
+                delete curr;
+                return true;
+            }
+            prev = curr;
+            curr = curr->next;
+        }
+        return false;
+    }
+
+
+    // Find longest chain and warn if > 5 nodes
+    int checkLongestChain() {
+        int maxLen = 0;
+        for (int i = 0; i < TABLE_SIZE; i++) {
+            int len = 0;
+            HashNode* curr = table[i];
+            while (curr != nullptr) {
+                len++;
+                curr = curr->next;
+            }
+            if (len > maxLen) maxLen = len;
+        }
+        if (maxLen > 5) {
+            cout << "[WARNING] System Overload! Longest chain is " << maxLen << " nodes.\n";
+        }
+        return maxLen;
+    }
+
+
+    // =====================================================================
+    // EXAM HYBRID: Dump Hash Table into Struct Array & Sort via Merge Sort
+    // Primary: count descending | Tie-breaker: hashtag ascending
+    // =====================================================================
+    struct TopicItem {
+        string hashtag;
+        int count;
+    };
+
+
+    void merge(TopicItem arr[], int left, int mid, int right) {
+        int n1 = mid - left + 1;
+        int n2 = right - mid;
+
+
+        TopicItem* L = new TopicItem[n1];
+        TopicItem* R = new TopicItem[n2];
+
+
+        for (int i = 0; i < n1; i++) L[i] = arr[left + i];
+        for (int j = 0; j < n2; j++) R[j] = arr[mid + 1 + j];
+
+
+        int i = 0, j = 0, k = left;
+        while (i < n1 && j < n2) {
+            bool takeLeft = false;
+            if (L[i].count > R[j].count) {
+                takeLeft = true;
+            } else if (L[i].count == R[j].count && L[i].hashtag <= R[j].hashtag) {
+                takeLeft = true; // Clean string comparison with <=
+            }
+
+
+            if (takeLeft) arr[k++] = L[i++];
+            else arr[k++] = R[j++];
+        }
+        while (i < n1) arr[k++] = L[i++];
+        while (j < n2) arr[k++] = R[j++];
+
+
+        delete[] L;
+        delete[] R;
+    }
+
+
+    void mergeSort(TopicItem arr[], int left, int right) {
+        if (left >= right) return;
+        int mid = left + (right - left) / 2;
+        mergeSort(arr, left, mid);
+        mergeSort(arr, mid + 1, right);
+        merge(arr, left, mid, right);
+    }
+
+
+    void printSortedTrending() {
+        TopicItem list[200];
+        int total = 0;
+
+
+        for (int i = 0; i < TABLE_SIZE; i++) {
+            HashNode* curr = table[i];
+            while (curr != nullptr) {
+                list[total].hashtag = curr->hashtag;
+                list[total].count = curr->count;
+                total++;
+                curr = curr->next;
+            }
+        }
+
+
+        if (total > 1) mergeSort(list, 0, total - 1);
+
+
+        cout << "\n--- Trending Hashtags (Sorted) ---\n";
+        for (int i = 0; i < total; i++) {
+            cout << (i + 1) << ". " << list[i].hashtag << " (" << list[i].count << " uses)\n";
+        }
+    }
+};
+
+
+
+
+

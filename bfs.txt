@@ -1,0 +1,118 @@
+﻿#include <iostream>
+#include <string>
+using namespace std;
+
+
+const int MAX_V = 50;
+
+
+// Universal BFS Shortest Path (Unweighted Graph)
+// Fills dist[] (minimum hops from src) and parent[] (breadcrumb trail for path reconstruction).
+// Returns true if dest is reachable from src, false otherwise.
+bool bfsShortestPath(int adj[MAX_V][MAX_V], int V, int src, int dest,
+                     int dist[], int parent[]) {
+    bool visited[MAX_V];
+
+
+    // Step 1: Initialize all tracking arrays
+    for (int i = 0; i < V; i++) {
+        visited[i] = false;
+        dist[i] = -1;     // -1 indicates unreachable
+        parent[i] = -1;   // -1 indicates no predecessor
+    }
+
+
+    // Manual FIFO Queue using a fixed array
+    int q[MAX_V];
+    int front = 0, rear = 0;
+
+
+    // Step 2: Seed the queue with the starting vertex
+    visited[src] = true;
+    dist[src] = 0;
+    q[rear++] = src;
+
+
+    // Step 3: Explore level-by-level until queue is empty
+    while (front < rear) {
+        int u = q[front++];
+
+
+        // Optimization: stop immediately once destination is popped
+        if (u == dest) return true;
+
+
+        // Inspect all neighbors of u
+        for (int v = 0; v < V; v++) {
+            if (adj[u][v] == 1 && !visited[v]) {
+                visited[v] = true;          // Mark visited ON ENQUEUE (crucial!)
+                dist[v] = dist[u] + 1;      // Shortest distance to v is 1 hop past u
+                parent[v] = u;              // Record that we reached v from u
+                q[rear++] = v;
+            }
+        }
+    }
+
+
+    return visited[dest];
+}
+
+
+// Reconstructs and prints the exact path: src -> ... -> dest
+void printPath(int src, int dest, int dist[], int parent[], string names[]) {
+    if (dist[dest] == -1) {
+        cout << "No route exists between " << names[src] << " and " << names[dest] << ".\n";
+        return;
+    }
+
+
+    // Walk backwards from dest to src using parent[]
+    int path[MAX_V];
+    int count = 0;
+    for (int curr = dest; curr != -1; curr = parent[curr]) {
+        path[count++] = curr;
+    }
+
+
+    // Print in reverse so it reads from src -> dest
+    cout << "Shortest Path (" << dist[dest] << " steps): ";
+    for (int i = count - 1; i >= 0; i--) {
+        cout << names[path[i]] << (i > 0 ? " -> " : "\n");
+    }
+}
+
+
+int main() {
+    int V = 6;
+    string names[MAX_V] = {"Gate", "Library", "Cafeteria", "CS_Block", "Auditorium", "Lab"};
+    int adj[MAX_V][MAX_V] = {0};
+
+
+    // Helper lambda to add undirected edge
+    auto addEdge = [&](int u, int v) {
+        adj[u][v] = 1;
+        adj[v][u] = 1;
+    };
+
+
+    addEdge(0, 1); // Gate - Library
+    addEdge(0, 2); // Gate - Cafeteria
+    addEdge(1, 3); // Library - CS_Block
+    addEdge(2, 3); // Cafeteria - CS_Block
+    addEdge(3, 4); // CS_Block - Auditorium
+    addEdge(4, 5); // Auditorium - Lab
+
+
+    int dist[MAX_V], parent[MAX_V];
+    int src = 0, dest = 5; // Gate -> Lab
+
+
+    bfsShortestPath(adj, V, src, dest, dist, parent);
+    printPath(src, dest, dist, parent, names);
+
+
+    return 0;
+}
+
+
+

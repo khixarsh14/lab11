@@ -1,0 +1,112 @@
+﻿#include <iostream>
+#include <string>
+using namespace std;
+
+
+const int MAX_V = 50;
+const int MAX_E = 200;
+
+
+struct Edge {
+    int u, v, w;
+};
+
+
+int parent[MAX_V];
+
+
+// Find top leader (root) with Path Compression
+int findParent(int x) {
+    if (parent[x] == x) return x;
+    return parent[x] = findParent(parent[x]);
+}
+
+
+// Merge two disconnected components; returns true if merged, false if already connected (cycle)
+bool unionSet(int u, int v) {
+    int rootU = findParent(u);
+    int rootV = findParent(v);
+    if (rootU != rootV) {
+        parent[rootU] = rootV;
+        return true;
+    }
+    return false;
+}
+
+
+// Sort edges in ascending order of weight
+void sortEdges(Edge edges[], int E) {
+    for (int i = 0; i < E - 1; i++) {
+        for (int j = 0; j < E - 1 - i; j++) {
+            if (edges[j].w > edges[j + 1].w) {
+                Edge temp = edges[j];
+                edges[j] = edges[j + 1];
+                edges[j + 1] = temp;
+            }
+        }
+    }
+}
+
+
+void kruskalMST(int V, Edge edges[], int E, string names[]) {
+    // 1. Initialize every vertex as its own independent set
+    for (int i = 0; i < V; i++) {
+        parent[i] = i;
+    }
+
+
+    // (EXAM TWIST HOOK): If any pre-existing free links exist, union them right here
+    // BEFORE sorting/looping through new candidate edges!
+
+
+    // 2. Sort all candidate edges from cheapest to most expensive
+    sortEdges(edges, E);
+
+
+    int totalWeight = 0;
+    int edgesUsed = 0;
+
+
+    cout << "Selected MST Edges:\n";
+    for (int i = 0; i < E && edgesUsed < V - 1; i++) {
+        int u = edges[i].u;
+        int v = edges[i].v;
+        int w = edges[i].w;
+
+
+        // 3. Add edge only if u and v belong to different components (no cycle)
+        if (unionSet(u, v)) {
+            cout << names[u] << " - " << names[v] << " (Cost: " << w << ")\n";
+            totalWeight += w;
+            edgesUsed++;
+        }
+    }
+
+
+    // 4. Verify all V vertices were connected
+    if (edgesUsed == V - 1) {
+        cout << "Total MST Cost = " << totalWeight << "\n";
+    } else {
+        cout << "Graph is disconnected: Complete MST does not exist!\n";
+    }
+}
+
+
+int main() {
+    int V = 6, E = 9;
+    string names[MAX_V] = {"V0", "V1", "V2", "V3", "V4", "V5"};
+
+
+    Edge edges[MAX_E] = {
+        {0, 1, 4}, {0, 2, 2}, {1, 2, 1},
+        {1, 3, 5}, {2, 3, 8}, {2, 4, 10},
+        {3, 4, 2}, {3, 5, 6}, {4, 5, 3}
+    };
+
+
+    kruskalMST(V, edges, E, names);
+    return 0;
+}
+
+
+

@@ -1,0 +1,186 @@
+﻿const int MAX_V = 50;
+int adj[MAX_V][MAX_V];     // 1 = edge exists, 0 = no edge
+bool visited[MAX_V];
+int parent[MAX_V];
+int dist[MAX_V];
+
+
+// 1. UNIVERSAL BFS (Finds shortest path via parent[] AND exact level distances via dist[])
+void universalBFS(int start, int V) {
+    for (int i = 0; i < V; i++) {
+        visited[i] = false;
+        parent[i] = -1;
+        dist[i] = -1;
+    }
+
+
+    int q[MAX_V];
+    int front = 0, rear = 0;
+
+
+    visited[start] = true;
+    dist[start] = 0;
+    q[rear++] = start;
+
+
+    while (front < rear) {
+        int u = q[front++];
+
+
+        for (int v = 0; v < V; v++) {
+            if (adj[u][v] == 1 && !visited[v]) {
+                visited[v] = true;
+                parent[v] = u;          // Tracks exact path
+                dist[v] = dist[u] + 1;  // Tracks level / hop count
+                q[rear++] = v;
+            }
+        }
+    }
+}
+
+
+// 2. UNIVERSAL DFS (Marks all reachable vertices from u)
+void universalDFS(int u, int V) {
+    visited[u] = true;
+    for (int v = 0; v < V; v++) {
+        if (adj[u][v] == 1 && !visited[v]) {
+            universalDFS(v, V);
+        }
+    }
+}
+#include <iostream>
+#include <string>
+using namespace std;
+
+
+const int MAX_V = 50;
+
+
+// Universal BFS Shortest Path: computes dist[] and parent[] from 'src'
+// Returns true if 'dest' is reachable, false otherwise.
+bool bfsShortestPath(int adj[MAX_V][MAX_V], int V, int src, int dest,
+                     int dist[], int parent[]) {
+    bool visited[MAX_V];
+    for (int i = 0; i < V; i++) {
+        visited[i] = false;
+        dist[i] = -1;     // -1 means unreachable
+        parent[i] = -1;   // -1 means no predecessor
+    }
+
+
+    int q[MAX_V];
+    int front = 0, rear = 0;
+
+
+    visited[src] = true;
+    dist[src] = 0;
+    q[rear++] = src;
+
+
+    while (front < rear) {
+        int u = q[front++];
+
+
+        // Optional early exit once destination is popped:
+        // if (u == dest) break;
+
+
+        for (int v = 0; v < V; v++) {
+            if (adj[u][v] == 1 && !visited[v]) {
+                visited[v] = true;
+                dist[v] = dist[u] + 1;
+                parent[v] = u;
+                q[rear++] = v;
+            }
+        }
+    }
+
+
+    return (dest >= 0 && dest < V) ? visited[dest] : false;
+}
+
+
+// Helper to print the exact path reconstructed from parent[]
+void printShortestPath(int src, int dest, int dist[], int parent[], string names[]) {
+    if (dist[dest] == -1) {
+        cout << "No path from " << names[src] << " to " << names[dest] << "\n";
+        return;
+    }
+
+
+    int path[MAX_V];
+    int len = 0;
+    for (int curr = dest; curr != -1; curr = parent[curr]) {
+        path[len++] = curr;
+    }
+
+
+    cout << "Shortest distance (" << dist[dest] << " steps): ";
+    for (int i = len - 1; i >= 0; i--) {
+        cout << names[path[i]] << (i > 0 ? " -> " : "\n");
+    }
+}
+
+
+
+
+
+
+
+#include <iostream>
+#include <string>
+using namespace std;
+
+
+const int MAX_V = 50;
+
+
+// Universal Topological Sort (Kahn's Algorithm)
+// Stores valid ordering in topoOrder[] and returns true if DAG (no cycles).
+// Returns false if a cycle exists (invalid dependency plan).
+bool topologicalSort(int adj[MAX_V][MAX_V], int V, int topoOrder[]) {
+    int indegree[MAX_V] = {0};
+
+
+    // Step 1: Calculate incoming edges (indegree) for every vertex
+    for (int u = 0; u < V; u++) {
+        for (int v = 0; v < V; v++) {
+            if (adj[u][v] == 1) {
+                indegree[v]++;
+            }
+        }
+    }
+
+
+    // Step 2: Enqueue all vertices with 0 prerequisites (indegree == 0)
+    int q[MAX_V];
+    int front = 0, rear = 0;
+    for (int i = 0; i < V; i++) {
+        if (indegree[i] == 0) {
+            q[rear++] = i;
+        }
+    }
+
+
+    // Step 3: Process queue and peel off edges
+    int count = 0;
+    while (front < rear) {
+        int u = q[front++];
+        topoOrder[count++] = u;
+
+
+        for (int v = 0; v < V; v++) {
+            if (adj[u][v] == 1) {
+                indegree[v]--;
+                if (indegree[v] == 0) {
+                    q[rear++] = v;
+                }
+            }
+        }
+    }
+
+
+    // If count < V, some nodes remained trapped in a cycle
+    return (count == V);
+}
+
